@@ -1,0 +1,95 @@
+name: Build ArchTune APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archtune-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --console=plain :app:assembleGmsMobileUniversalDebug
+
+      - name: Collect debug APK
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk -type f -name '*.apk' -path '*debug*' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" ArchTune-debug.apk
+          ls -lh ArchTune-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArchTune-debug
+          path: ArchTune-debug.apk
+
+      - name: Generate signing keystore
+        run: |
+          set -euo pipefail
+          mkdir -p app/keystore
+          keytool -genkeypair -v \
+            -keystore app/keystore/release.keystore \
+            -alias archtune \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass archtune \
+            -keypass archtune \
+            -dname "CN=ArchTune,O=ArchTune,C=US"
+
+      - name: Build release APK
+        env:
+          STORE_PASSWORD: archtune
+          KEY_ALIAS: archtune
+          KEY_PASSWORD: archtune
+        run: ./gradlew --no-daemon --console=plain :app:assembleGmsMobileUniversalRelease
+
+      - name: Collect release APK
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk -type f -name '*.apk' -path '*release*' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" ArchTune.apk
+          ls -lh ArchTune.apk
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: archtune-build-${{ github.run_number }}
+          name: ArchTune build ${{ github.run_number }}
+          body: |
+            ArchTune personal build.
+
+            - Archive Wrapped
+            - Song / Video player mode
+            - ArchTune branding and package id
+          files: ArchTune.apk
+          generate_release_notes: false

@@ -52,6 +52,10 @@ import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultArgument
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoute
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoutePrefix
 import moe.rukamori.archivetune.ui.screens.search.SearchScreen
+import moe.rukamori.archivetune.ui.screens.video.VideoPlayerRoute
+import moe.rukamori.archivetune.ui.screens.video.VideoPlayerScreen
+import moe.rukamori.archivetune.ui.screens.wrapped.WrappedScreen
+import moe.rukamori.archivetune.wrapped.ArchiveWrappedRoute
 import moe.rukamori.archivetune.ui.screens.settings.AboutScreen
 import moe.rukamori.archivetune.ui.screens.settings.AccountSettings
 import moe.rukamori.archivetune.ui.screens.settings.AiIntegrationSettings
@@ -163,6 +167,12 @@ fun NavGraphBuilder.navigationBuilder(
             navController = navController,
             initialYear = selectedYear,
         )
+    }
+    composable(ArchiveWrappedRoute) {
+        WrappedScreen(navController)
+    }
+    composable(VideoPlayerRoute) {
+        VideoPlayerScreen(navController)
     }
     composable(MusicRecognitionRoute) {
         MusicRecognitionScreen(navController)

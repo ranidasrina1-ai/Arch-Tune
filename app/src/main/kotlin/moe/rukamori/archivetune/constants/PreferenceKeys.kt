@@ -139,6 +139,7 @@ val BackdropEnabledKey = booleanKey("backdropEnabled")
 val BackdropBlurAmountKey = intKey("backdropBlurAmount")
 val MiniPlayerLastAnchorKey = intKey("miniPlayerLastAnchor")
 val MiniPlayerBackgroundStyleKey = stringKey("miniPlayerBackgroundStyle")
+val SongVideoToggleStyleKey = stringKey("songVideoToggleStyle")
 val NavigationBarBackgroundStyleKey = stringKey("navigationBarBackgroundStyle")
 val NavigationBarModeKey = stringKey("navigationBarMode")
 

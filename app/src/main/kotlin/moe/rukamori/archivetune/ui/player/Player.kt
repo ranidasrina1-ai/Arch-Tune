@@ -10,6 +10,7 @@
 package moe.rukamori.archivetune.ui.player
 
 import android.content.Context
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.media.AudioManager
@@ -114,6 +115,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -125,6 +127,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player.STATE_BUFFERING
@@ -162,6 +167,7 @@ import moe.rukamori.archivetune.viewmodels.CanvasPlaybackState
 import moe.rukamori.archivetune.viewmodels.ImmersivePlayerViewModel
 import moe.rukamori.archivetune.viewmodels.LyricsSyncOffsetViewModel
 import moe.rukamori.archivetune.viewmodels.QueueViewModel
+import moe.rukamori.archivetune.video.SongVideoViewModel
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import moe.rukamori.archivetune.constants.BackdropBlurAmountKey
 import moe.rukamori.archivetune.constants.BackdropEnabledKey
@@ -169,6 +175,7 @@ import moe.rukamori.archivetune.constants.BlurRadiusKey
 import moe.rukamori.archivetune.constants.DarkModeKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
+import moe.rukamori.archivetune.constants.MiniPlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
@@ -185,6 +192,7 @@ import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
 import moe.rukamori.archivetune.constants.ShowPlayerVolumeBarKey
 import moe.rukamori.archivetune.constants.SliderStyle
 import moe.rukamori.archivetune.constants.SliderStyleKey
+import moe.rukamori.archivetune.constants.SongVideoToggleStyleKey
 import moe.rukamori.archivetune.constants.ThumbnailCornerRadiusKey
 import moe.rukamori.archivetune.extensions.metadata
 import moe.rukamori.archivetune.extensions.togglePlayPause
@@ -202,6 +210,7 @@ import moe.rukamori.archivetune.ui.player.immersive.ImmersivePlayerScreen
 import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
 import moe.rukamori.archivetune.ui.screens.buildLoginRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
+import moe.rukamori.archivetune.ui.screens.video.VideoPlayerRoute
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import android.widget.Toast
 import com.materialkolor.ktx.toHct
@@ -213,6 +222,7 @@ import moe.rukamori.archivetune.ui.utils.getNextFallbackUrl
 import moe.rukamori.archivetune.ui.utils.resize
 import moe.rukamori.archivetune.ui.utils.tvFocusIndicationOrNull
 import moe.rukamori.archivetune.utils.ImageBlurUtils
+import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
@@ -322,6 +332,17 @@ fun BottomSheetPlayer(
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
+    val songVideoViewModel: SongVideoViewModel = hiltViewModel()
+    val songVideoController = songVideoViewModel.controller
+    val songVideoState by songVideoController.state.collectAsStateWithLifecycle()
+    val isVideoMode by songVideoController.isVideoMode.collectAsStateWithLifecycle()
+    val songVideoToggleStyle by rememberEnumPreference(
+        key = SongVideoToggleStyleKey,
+        defaultValue = MiniPlayerBackgroundStyle.GLASS,
+    )
+    val configuration = LocalConfiguration.current
+    var lastPlayerOrientation by remember { mutableStateOf(configuration.orientation) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
@@ -455,6 +476,52 @@ fun BottomSheetPlayer(
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
 
     val aodModeEnabled by playerConnection.aodModeEnabled.collectAsStateWithLifecycle()
+
+    LaunchedEffect(mediaMetadata?.id, isVideoMode) {
+        val metadata = mediaMetadata
+        if (isVideoMode && metadata != null) {
+            songVideoController.enter(metadata, playerConnection)
+        }
+    }
+
+    LaunchedEffect(songVideoState.error) {
+        val error = songVideoState.error
+        if (error != null && songVideoController.isVideoMode.value) {
+            Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+            songVideoController.stopVideo()
+        }
+    }
+
+    LaunchedEffect(state.isCollapsed, isVideoMode) {
+        if (isVideoMode && state.isCollapsed) {
+            songVideoController.stopVideo()
+        }
+    }
+
+    LaunchedEffect(configuration.orientation, isVideoMode) {
+        val orientation = configuration.orientation
+        val previousOrientation = lastPlayerOrientation
+        lastPlayerOrientation = orientation
+        if (isVideoMode &&
+            orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            previousOrientation != Configuration.ORIENTATION_LANDSCAPE &&
+            currentRoute != VideoPlayerRoute
+        ) {
+            navController.navigate(VideoPlayerRoute) { launchSingleTop = true }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, songVideoController) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && songVideoController.isVideoMode.value) {
+                    songVideoController.stopVideo()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val currentLyricsEntity by playerConnection.currentLyrics.collectAsStateWithLifecycle(initialValue = null)
     val (thumbnailCornerRadius) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 8f)
     val lowDataModeActive = rememberLowDataModeActive()
@@ -2002,19 +2069,52 @@ fun BottomSheetPlayer(
                     }
                 }
             }
-            QueueFooter(
-                playerBottomSheetState = state,
-                navController = navController,
-                viewModel = queueViewModel,
-                peekHeight = dynamicQueuePeekHeight,
-                onExpandQueue = openQueue,
-                onShowLyrics = { isLyricsScreenVisible = true },
-                TextBackgroundColor = TextBackgroundColor,
-                textButtonColor = textButtonColor,
-                iconButtonColor = iconButtonColor,
-                onAddToPlaylistClick = { showChoosePlaylistDialog = true },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+            if (!isVideoMode) {
+                QueueFooter(
+                    playerBottomSheetState = state,
+                    navController = navController,
+                    viewModel = queueViewModel,
+                    peekHeight = dynamicQueuePeekHeight,
+                    onExpandQueue = openQueue,
+                    onShowLyrics = { isLyricsScreenVisible = true },
+                    TextBackgroundColor = TextBackgroundColor,
+                    textButtonColor = textButtonColor,
+                    iconButtonColor = iconButtonColor,
+                    onAddToPlaylistClick = { showChoosePlaylistDialog = true },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            } else {
+                enrichedMetadata?.let { metadata ->
+                    InlineVideoContent(
+                        state = songVideoState,
+                        controller = songVideoController,
+                        onSwitchToSong = { songVideoController.stopVideo() },
+                        onFullscreen = {
+                            navController.navigate(VideoPlayerRoute) { launchSingleTop = true }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            val currentMetadata = enrichedMetadata
+            if (state.isExpandedOrExpanding && !aodModeEnabled && currentMetadata != null) {
+                val videoAvailable = !currentMetadata.id.isLocalMediaId()
+                SongVideoPill(
+                    style = songVideoToggleStyle,
+                    isVideo = isVideoMode,
+                    enabled = videoAvailable || isVideoMode,
+                    onSongClick = { songVideoController.stopVideo() },
+                    onVideoClick = {
+                        songVideoController.startVideo(currentMetadata, playerConnection)
+                    },
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                            .padding(top = 8.dp),
+                )
+            }
         }
 
         mediaMetadata?.let { metadata ->

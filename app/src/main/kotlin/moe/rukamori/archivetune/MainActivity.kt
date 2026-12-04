@@ -294,6 +294,8 @@ import moe.rukamori.archivetune.ui.component.StarDialog
 import moe.rukamori.archivetune.ui.component.TopAppBarOverflowMenu
 import moe.rukamori.archivetune.ui.component.TopSearch
 import moe.rukamori.archivetune.ui.component.TvNavigationRail
+import moe.rukamori.archivetune.ui.component.WrappedGlowButton
+import moe.rukamori.archivetune.wrapped.ArchiveWrappedRoute
 import moe.rukamori.archivetune.ui.component.WhatsNewDialog
 import moe.rukamori.archivetune.ui.component.rememberBottomSheetState
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerTheme
@@ -321,6 +323,7 @@ import moe.rukamori.archivetune.ui.screens.search.decodeOnlineSearchQuery
 import moe.rukamori.archivetune.ui.screens.search.onlineSearchResultRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.screens.settings.NavigationTab
+import moe.rukamori.archivetune.ui.screens.video.VideoPlayerRoute
 import moe.rukamori.archivetune.ui.theme.ArchiveTuneTheme
 import moe.rukamori.archivetune.ui.theme.ColorSaver
 import moe.rukamori.archivetune.ui.theme.DefaultThemeColor
@@ -1970,6 +1973,13 @@ class MainActivity : ComponentActivity() {
                                                         TopAppBarBrand()
                                                     },
                                                     actions = {
+                                                        if (currentRoute == Screens.Home.route) {
+                                                            WrappedGlowButton(
+                                                                onClick = {
+                                                                    navController.navigate(ArchiveWrappedRoute)
+                                                                },
+                                                            )
+                                                        }
                                                         val hasUpdateAvailable =
                                                             BuildConfig.UPDATER_AVAILABLE &&
                                                                 Updater.isUpdateAvailable(latestVersionName ?: BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME)
@@ -2291,7 +2301,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     bottomBar = playerBar@ {
-                                        if (isAppUpdateScreen) return@playerBar
+                                        if (isAppUpdateScreen || currentRoute == VideoPlayerRoute) return@playerBar
                                         Box {
                                             val navigationProximityProvider: () -> Float =
                                                 remember(playerBottomSheetState, bottomNavigationBarHeightState) {

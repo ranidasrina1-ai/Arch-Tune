@@ -16,6 +16,7 @@ import javax.inject.Inject
 enum class GlassStyleTarget {
     MINI_PLAYER,
     NAVIGATION_BAR,
+    SONG_VIDEO_TOGGLE,
 }
 
 @HiltViewModel

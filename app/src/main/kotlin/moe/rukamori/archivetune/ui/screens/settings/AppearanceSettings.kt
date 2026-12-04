@@ -95,6 +95,7 @@ import moe.rukamori.archivetune.constants.LyricsBackgroundStyle
 import moe.rukamori.archivetune.constants.LyricsBackgroundStyleKey
 import moe.rukamori.archivetune.constants.MiniPlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.MiniPlayerBackgroundStyleKey
+import moe.rukamori.archivetune.constants.SongVideoToggleStyleKey
 import moe.rukamori.archivetune.constants.NavigationBarBackgroundStyle
 import moe.rukamori.archivetune.constants.NavigationBarBackgroundStyleKey
 import moe.rukamori.archivetune.constants.NavigationBarMode
@@ -212,6 +213,11 @@ fun AppearanceSettings(navController: NavController) {
             MiniPlayerBackgroundStyleKey,
             defaultValue = MiniPlayerBackgroundStyle.THEME,
         )
+    val (songVideoToggleStyle, onSongVideoToggleStyleChange) =
+        rememberEnumPreference(
+            SongVideoToggleStyleKey,
+            defaultValue = MiniPlayerBackgroundStyle.GLASS,
+        )
     val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
         rememberEnumPreference(
@@ -233,6 +239,16 @@ fun AppearanceSettings(navController: NavController) {
             }
         }
     }
+    val onSongVideoToggleStyleSelected = remember(glassConfirmationViewModel, onSongVideoToggleStyleChange) {
+        { style: MiniPlayerBackgroundStyle ->
+            if (style == MiniPlayerBackgroundStyle.GLASS) {
+                glassConfirmationViewModel.requestConfirmation(GlassStyleTarget.SONG_VIDEO_TOGGLE)
+            } else {
+                glassConfirmationViewModel.cancelConfirmation()
+                onSongVideoToggleStyleChange(style)
+            }
+        }
+    }
     val onNavigationBarBackgroundSelected = remember(glassConfirmationViewModel, onNavigationBarBackgroundChange) {
         { style: NavigationBarBackgroundStyle ->
             if (style == NavigationBarBackgroundStyle.GLASS) {
@@ -246,15 +262,22 @@ fun AppearanceSettings(navController: NavController) {
     val onCancelGlass = remember(glassConfirmationViewModel) {
         glassConfirmationViewModel::cancelConfirmation
     }
-    val onApplyGlass = remember(glassConfirmationViewModel, onMiniPlayerBackgroundChange, onNavigationBarBackgroundChange) {
-        {
-            when (glassConfirmationViewModel.confirmSelection()) {
-                GlassStyleTarget.MINI_PLAYER -> onMiniPlayerBackgroundChange(MiniPlayerBackgroundStyle.GLASS)
-                GlassStyleTarget.NAVIGATION_BAR -> onNavigationBarBackgroundChange(NavigationBarBackgroundStyle.GLASS)
-                null -> Unit
+    val onApplyGlass =
+        remember(
+            glassConfirmationViewModel,
+            onMiniPlayerBackgroundChange,
+            onNavigationBarBackgroundChange,
+            onSongVideoToggleStyleChange,
+        ) {
+            {
+                when (glassConfirmationViewModel.confirmSelection()) {
+                    GlassStyleTarget.MINI_PLAYER -> onMiniPlayerBackgroundChange(MiniPlayerBackgroundStyle.GLASS)
+                    GlassStyleTarget.NAVIGATION_BAR -> onNavigationBarBackgroundChange(NavigationBarBackgroundStyle.GLASS)
+                    GlassStyleTarget.SONG_VIDEO_TOGGLE -> onSongVideoToggleStyleChange(MiniPlayerBackgroundStyle.GLASS)
+                    null -> Unit
+                }
             }
         }
-    }
     val (disableBlur, onDisableBlurChange) = rememberPreference(DisableBlurKey, defaultValue = false)
     val (disableAnimations, onDisableAnimationsChange) =
         rememberPreference(
@@ -404,6 +427,18 @@ fun AppearanceSettings(navController: NavController) {
             MiniPlayerBackgroundStyle.entries.filter {
                 it != MiniPlayerBackgroundStyle.GLASS || isGlassBackgroundSupported
             }
+        }
+    val availableSongVideoToggleStyles =
+        remember {
+            MiniPlayerBackgroundStyle.entries.filter {
+                it != MiniPlayerBackgroundStyle.GLASS || isGlassBackgroundSupported
+            }
+        }
+    val displayedSongVideoToggleStyle =
+        if (songVideoToggleStyle == MiniPlayerBackgroundStyle.GLASS && !isGlassBackgroundSupported) {
+            MiniPlayerBackgroundStyle.BLUR
+        } else {
+            songVideoToggleStyle
         }
     val availableNavigationBarBackgroundStyles =
         remember {
@@ -920,6 +955,26 @@ fun AppearanceSettings(navController: NavController) {
                         selectedValue = displayedMiniPlayerBackground,
                         values = availableMiniPlayerBackgroundStyles,
                         onValueSelected = onMiniPlayerBackgroundSelected,
+                        valueText = {
+                            when (it) {
+                                MiniPlayerBackgroundStyle.THEME -> stringResource(R.string.follow_theme)
+                                MiniPlayerBackgroundStyle.GRADIENT -> stringResource(R.string.gradient)
+                                MiniPlayerBackgroundStyle.GLOW -> stringResource(R.string.glow)
+                                MiniPlayerBackgroundStyle.ACRYLIC -> stringResource(R.string.acrylic)
+                                MiniPlayerBackgroundStyle.BLUR -> stringResource(R.string.blur)
+                                MiniPlayerBackgroundStyle.GLASS -> stringResource(R.string.glass)
+                            }
+                        },
+                    )
+                }
+
+                item {
+                    ListPreference(
+                        title = { Text("Song / Video toggle style") },
+                        icon = { Icon(painterResource(R.drawable.gradient), null) },
+                        selectedValue = displayedSongVideoToggleStyle,
+                        values = availableSongVideoToggleStyles,
+                        onValueSelected = onSongVideoToggleStyleSelected,
                         valueText = {
                             when (it) {
                                 MiniPlayerBackgroundStyle.THEME -> stringResource(R.string.follow_theme)
