@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -155,7 +156,7 @@ object WrappedShareHelper {
                 val rect = RectF(left, top, left + artworkSize, top + artworkSize)
                 val clipPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                 canvas.save()
-                canvas.clipRoundRect(rect, 42f, 42f)
+                canvas.clipPath(Path().apply { addRoundRect(rect, 42f, 42f, Path.Direction.CW) })
                 canvas.drawBitmap(scaled, null, rect, clipPaint)
                 canvas.restore()
             } else {
