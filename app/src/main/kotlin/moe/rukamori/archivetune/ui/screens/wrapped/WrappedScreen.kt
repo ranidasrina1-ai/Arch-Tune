@@ -9,6 +9,9 @@ package moe.rukamori.archivetune.ui.screens.wrapped
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -91,6 +95,7 @@ import moe.rukamori.archivetune.wrapped.WrappedShareHelper
 import moe.rukamori.archivetune.wrapped.WrappedTimeRange
 import moe.rukamori.archivetune.wrapped.WrappedUiState
 import java.util.Locale
+import kotlin.math.absoluteValue
 
 private const val SLIDE_COUNT = 9
 private const val SLIDE_DURATION_MS = 7000L
@@ -339,25 +344,41 @@ private fun WrappedContent(
             state = pagerState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { page ->
-            when (page) {
-                0 -> IntroSlide(data, accent) { onPlayTopSongs(0, data.top5Songs) }
-                1 -> MinutesSlide(data, accent)
-                2 -> ExplorationSlide(data, accent)
-                3 -> TopSongSlide(data, accent) { onPlayTopSongs(0, data.top5Songs) }
-                4 -> TopSongsSlide(data, accent) { index -> onPlayTopSongs(index, data.top5Songs) }
-                5 -> TopArtistSlide(data, accent)
-                6 -> TopArtistsSlide(data, accent)
-                7 -> PersonaSlide(data, accent)
-                else ->
-                    RecapSlide(
-                        data = data,
-                        accent = accent,
-                        isPlaylistSaving = isPlaylistSaving,
-                        playlistSaved = playlistSaved,
-                        onShare = onShare,
-                        onSavePlaylist = onSavePlaylist,
-                        onRestart = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    )
+            val pageOffset =
+                (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
+                    .absoluteValue
+                    .coerceIn(0f, 1f)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = 1f - pageOffset * 0.4f
+                            translationY = pageOffset * 26.dp.toPx()
+                            scaleX = 0.96f + (1f - pageOffset) * 0.04f
+                            scaleY = 0.96f + (1f - pageOffset) * 0.04f
+                        },
+            ) {
+                when (page) {
+                    0 -> IntroSlide(data, accent) { onPlayTopSongs(0, data.top5Songs) }
+                    1 -> MinutesSlide(data, accent)
+                    2 -> ExplorationSlide(data, accent)
+                    3 -> TopSongSlide(data, accent) { onPlayTopSongs(0, data.top5Songs) }
+                    4 -> TopSongsSlide(data, accent) { index -> onPlayTopSongs(index, data.top5Songs) }
+                    5 -> TopArtistSlide(data, accent)
+                    6 -> TopArtistsSlide(data, accent)
+                    7 -> PersonaSlide(data, accent)
+                    else ->
+                        RecapSlide(
+                            data = data,
+                            accent = accent,
+                            isPlaylistSaving = isPlaylistSaving,
+                            playlistSaved = playlistSaved,
+                            onShare = onShare,
+                            onSavePlaylist = onSavePlaylist,
+                            onRestart = { scope.launch { pagerState.animateScrollToPage(0) } },
+                        )
+                }
             }
         }
 
@@ -953,6 +974,16 @@ private fun Meter(
     value: String,
     accent: Color,
 ) {
+    var animatedFraction by remember(fraction) { mutableFloatStateOf(0f) }
+    LaunchedEffect(fraction) {
+        animate(
+            initialValue = animatedFraction,
+            targetValue = fraction.coerceIn(0.02f, 1f),
+            animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+        ) { current, _ ->
+            animatedFraction = current
+        }
+    }
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -982,7 +1013,7 @@ private fun Meter(
                 modifier =
                     Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
+                        .fillMaxWidth(animatedFraction)
                         .clip(CircleShape)
                         .background(accent),
             )

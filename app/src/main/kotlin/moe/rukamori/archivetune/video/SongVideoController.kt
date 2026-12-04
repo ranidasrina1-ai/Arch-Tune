@@ -111,6 +111,7 @@ class SongVideoController
         private var mainPausedForVideo = false
         private var resolveJob: Job? = null
         private var tickerJob: Job? = null
+        private var currentTrackId: String? = null
 
         private val _state = MutableStateFlow(SongVideoState())
         val state: StateFlow<SongVideoState> = _state.asStateFlow()
@@ -152,7 +153,7 @@ class SongVideoController
                 }
             }
 
-        val player: ExoPlayer =
+        val player: ExoPlayer by lazy(LazyThreadSafetyMode.NONE) {
             ExoPlayer
                 .Builder(context)
                 .setLooper(Looper.getMainLooper())
@@ -163,6 +164,7 @@ class SongVideoController
                     playWhenReady = false
                     addListener(listener)
                 }
+        }
 
         fun startVideo(
             metadata: MediaMetadata,
@@ -173,6 +175,7 @@ class SongVideoController
         }
 
         fun stopVideo() {
+            if (!_isVideoMode.value && !_state.value.isActive) return
             _isVideoMode.value = false
             exit()
         }
@@ -191,7 +194,7 @@ class SongVideoController
                 return
             }
 
-            if (_state.value.isActive && _state.value.videoId == metadata.id) {
+            if (_state.value.isActive && currentTrackId == metadata.id) {
                 mainConnection = connection
                 return
             }
@@ -203,6 +206,7 @@ class SongVideoController
             player.clearMediaItems()
 
             mainConnection = connection
+            currentTrackId = metadata.id
             if (!wasActive) {
                 mainWasPlaying = connection.player.isPlaying
                 mainPausedForVideo = false
@@ -222,12 +226,13 @@ class SongVideoController
 
             resolveJob =
                 scope.launch {
-                    val tracks = SongVideoProvider.resolve(metadata)
+                    val resolution = SongVideoProvider.resolve(metadata)
+                    val tracks = resolution.tracks
                     if (tracks.isEmpty()) {
                         _state.update {
                             it.copy(
                                 isLoading = false,
-                                error = "Video is not available for this track",
+                                error = "Video not found for this track",
                             )
                         }
                         return@launch
@@ -238,6 +243,7 @@ class SongVideoController
                             ?: tracks.first()
                     _state.update {
                         it.copy(
+                            videoId = resolution.videoId,
                             tracks = tracks,
                             selectedTrack = defaultTrack,
                             isLoading = false,
@@ -290,6 +296,7 @@ class SongVideoController
             }
 
             mainConnection = null
+            currentTrackId = null
             mainWasPlaying = false
             mainPausedForVideo = false
             _state.value = SongVideoState()

@@ -2110,6 +2110,8 @@ fun BottomSheetPlayer(
                     },
                     modifier =
                         Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
                             .align(Alignment.TopCenter)
                             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                             .padding(top = 8.dp),
