@@ -236,7 +236,10 @@ fun VideoPlayerScreen(navController: NavController) {
                 Modifier
                     .align(if (isPortrait) Alignment.BottomCenter else Alignment.TopCenter)
                     .windowInsetsPadding(if (isPortrait) WindowInsets.navigationBars else WindowInsets.statusBars)
-                    .padding(if (isPortrait) bottom = 16.dp else 8.dp),
+                    .padding(
+                        top = if (isPortrait) 0.dp else 8.dp,
+                        bottom = if (isPortrait) 16.dp else 0.dp,
+                    ),
         )
     }
 }
