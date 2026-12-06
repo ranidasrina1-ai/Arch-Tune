@@ -133,6 +133,10 @@ val AodAutoStartScreenOffKey = booleanKey("aodAutoStartScreenOff")
 val SeekExtraSeconds = booleanKey("seekExtraSeconds")
 val DisableBlurKey = booleanKey("disableBlur")
 val BlurRadiusKey = floatKey("blurRadius")
+val WidgetGlassSourceKey = stringKey("widgetGlassSource")
+val WidgetGlassBlurKey = floatKey("widgetGlassBlur")
+val WidgetGlassTintKey = floatKey("widgetGlassTint")
+val WidgetGlassHighlightKey = booleanKey("widgetGlassHighlight")
 
 // Backdrop blur for detail pages
 val BackdropEnabledKey = booleanKey("backdropEnabled")

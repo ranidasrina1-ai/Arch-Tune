@@ -10,7 +10,7 @@ package moe.rukamori.archivetune.ui.screens.video
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -78,21 +82,25 @@ fun VideoPlayerScreen(navController: NavController) {
         SongVideoToggleStyleKey,
         defaultValue = MiniPlayerBackgroundStyle.GLASS,
     )
+    val configuration = LocalConfiguration.current
+    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
     var qualityMenuExpanded by remember { mutableStateOf(false) }
 
     BackHandler { navController.popBackStack() }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(activity, isPortrait) {
         val window = activity?.window
         val controllerInsets = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         controllerInsets?.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controllerInsets?.hide(WindowInsetsCompat.Type.systemBars())
+        if (isPortrait) {
+            controllerInsets?.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controllerInsets?.hide(WindowInsetsCompat.Type.systemBars())
+        }
 
         onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             controllerInsets?.show(WindowInsetsCompat.Type.systemBars())
         }
@@ -122,18 +130,32 @@ fun VideoPlayerScreen(navController: NavController) {
                 .fillMaxSize()
                 .background(Color.Black),
     ) {
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = controller.player
-                    useController = true
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                    keepScreenOn = true
+        Box(modifier = Modifier.fillMaxSize()) {
+            val videoModifier =
+                if (isPortrait) {
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .align(Alignment.Center)
+                } else {
+                    Modifier.fillMaxSize()
                 }
-            },
-            update = { view -> view.player = controller.player },
-            modifier = Modifier.fillMaxSize(),
-        )
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = controller.player
+                        useController = true
+                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                        setControllerShowTimeoutMs(2200)
+                        setControllerAutoShow(true)
+                        setControllerHideOnTouch(true)
+                        keepScreenOn = true
+                    }
+                },
+                update = { view -> view.player = controller.player },
+                modifier = videoModifier,
+            )
+        }
 
         if (state.isLoading) {
             CircularProgressIndicator(
@@ -212,9 +234,9 @@ fun VideoPlayerScreen(navController: NavController) {
             onVideoClick = {},
             modifier =
                 Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 8.dp),
+                    .align(if (isPortrait) Alignment.BottomCenter else Alignment.TopCenter)
+                    .windowInsetsPadding(if (isPortrait) WindowInsets.navigationBars else WindowInsets.statusBars)
+                    .padding(if (isPortrait) bottom = 16.dp else 8.dp),
         )
     }
 }

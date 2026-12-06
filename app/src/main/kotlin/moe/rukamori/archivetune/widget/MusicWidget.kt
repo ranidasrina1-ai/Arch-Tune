@@ -53,7 +53,7 @@ private fun MusicWidgetContent(context: Context) {
     val expanded = size.height >= 150.dp + 48.dp * textScale
     val showSkips = size.width >= 300.dp + 40.dp * textScale
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Tonal, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = if (expanded) 16.dp else 10.dp) {
             if (expanded) {
                 Column(modifier = GlanceModifier.fillMaxSize()) {

@@ -25,4 +25,23 @@
     <string name="widget_playback_spotlight_name">Artwork spotlight</string>
     <string name="widget_playback_command_name">Playback remote</string>
     <string name="widget_listening_insights_name">Listening journal</string>
+    <string name="widget_studio_title">Widget Studio</string>
+    <string name="widget_studio_subtitle">Frosted glass, blur, tint, and widget shortcuts</string>
+    <string name="widget_glass_title">Frosted glass</string>
+    <string name="widget_glass_source">Background source</string>
+    <string name="widget_glass_source_desc">Album art blur is always live with the current track. Wallpaper is a static snapshot, so live wallpapers cannot update continuously.</string>
+    <string name="widget_glass_source_artwork">Album art</string>
+    <string name="widget_glass_source_wallpaper">Wallpaper</string>
+    <string name="widget_glass_source_blend">Blend</string>
+    <string name="widget_glass_blur">Blur strength</string>
+    <string name="widget_glass_blur_value">%1$d%%</string>
+    <string name="widget_glass_tint">Tint opacity</string>
+    <string name="widget_glass_tint_value">%1$d%%</string>
+    <string name="widget_glass_highlight">Glass highlight</string>
+    <string name="widget_glass_highlight_desc">Adds a soft specular edge over the frosted surface.</string>
+    <string name="widget_glass_preview_title">Now playing</string>
+    <string name="widget_glass_preview_subtitle">Frosted glass preview · %1$d%% blur</string>
+    <string name="widget_add_title">Add widgets</string>
+    <string name="widget_add_action">Add widget</string>
+    <string name="widget_add_unsupported">Launcher widget pinning is not supported. Add it from the home screen widget picker.</string>
 </resources>

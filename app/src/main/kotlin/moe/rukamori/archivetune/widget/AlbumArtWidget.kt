@@ -59,7 +59,7 @@ private fun AlbumArtWidgetContent(context: Context) {
     val captionHeight = 44.dp * textScale
     val showCaption = !horizontal && size.height >= size.width + captionHeight - 8.dp
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = frame) {
             if (horizontal) {
                 val coverSize = (size.height - frame * 2).coerceAtLeast(48.dp)

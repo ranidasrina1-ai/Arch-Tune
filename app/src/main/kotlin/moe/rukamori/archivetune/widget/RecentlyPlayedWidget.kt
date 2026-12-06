@@ -62,7 +62,7 @@ private fun RecentlyPlayedContent(context: Context) {
         recentGrid(availableWidth, availableHeight, gap, 20.dp * textScale)
     }
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

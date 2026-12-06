@@ -61,7 +61,7 @@ private fun PlaybackCommandContent(context: Context) {
             (if (showProgress) 17.dp else 0.dp)
     val heroSize = minOf(controlsHeight, size.width * 0.42f, 112.dp).coerceAtLeast(44.dp)
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Tonal, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
                 if (showMetadata || !state.isAvailable) {

@@ -52,7 +52,7 @@ private fun MiniPlayerContent(context: Context) {
     val padding = 12.dp
     val roomy = size.height >= 130.dp + 40.dp * textScale && size.width >= 120.dp
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             if (roomy) {
                 val artSize = minOf(size.width * 0.5f, size.height * 0.42f, 80.dp).coerceAtLeast(44.dp)

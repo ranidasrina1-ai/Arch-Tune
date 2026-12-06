@@ -55,7 +55,7 @@ private fun NowPlayingCardContent(context: Context) {
     val split = size.width >= 280.dp && size.height >= 120.dp + 40.dp * textScale
     val stacked = !split && size.height >= 240.dp + 64.dp * textScale
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             when {
                 split -> {

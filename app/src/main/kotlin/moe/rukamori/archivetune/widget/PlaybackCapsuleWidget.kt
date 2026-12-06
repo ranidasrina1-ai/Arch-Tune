@@ -54,7 +54,7 @@ private fun PlaybackCapsuleContent(context: Context) {
     val textScale = context.widgetTextScale()
     val tall = size.height >= 130.dp + 48.dp * textScale
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Tonal, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = 6.dp) {
             if (tall) {
                 Column(

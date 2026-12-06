@@ -60,6 +60,15 @@ fun buildSettingsContent(
             accentColor = MaterialTheme.colorScheme.secondary,
             onClick = { navController.navigate("settings/appearance") },
         )
+    val widgets =
+        SettingsItem(
+            key = "widgets",
+            icon = painterResource(R.drawable.grid_view),
+            title = stringResource(R.string.widget_studio_title),
+            subtitle = stringResource(R.string.widget_studio_subtitle),
+            accentColor = MaterialTheme.colorScheme.secondary,
+            onClick = { navController.navigate("settings/widgets") },
+        )
     val playback =
         SettingsItem(
             key = "playback",
@@ -290,7 +299,7 @@ fun buildSettingsContent(
                 SettingsGroup(
                     key = "player_content",
                     title = stringResource(R.string.settings_section_player_content),
-                    items = listOf(canvas, content, mediaNotification, behavior),
+                    items = listOf(widgets, canvas, content, mediaNotification, behavior),
                 ),
             )
             add(

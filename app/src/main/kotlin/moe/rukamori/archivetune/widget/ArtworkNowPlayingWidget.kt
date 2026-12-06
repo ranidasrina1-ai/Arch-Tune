@@ -66,7 +66,7 @@ private fun ArtworkNowPlayingContent(context: Context) {
     val listHeight = size.height - padding * 2 - headerArt - 12.dp - 1.dp - 10.dp - 18.dp * textScale - 4.dp
     val rowCount = (listHeight / rowHeight).toInt().coerceIn(0, MaxRecentRows)
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
                 NowPlayingHeader(state, palette, context, headerArt, large)

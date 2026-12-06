@@ -58,7 +58,7 @@ private fun PlaybackSpotlightContent(context: Context) {
     val showControls = size.width >= 200.dp && size.height >= 220.dp + 56.dp * textScale
     val titleSize = if (size.width >= 240.dp) 22.sp else 17.sp
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = 0.dp, backdrop = false) {
             WidgetArtwork(
                 artPath = state.artPath,

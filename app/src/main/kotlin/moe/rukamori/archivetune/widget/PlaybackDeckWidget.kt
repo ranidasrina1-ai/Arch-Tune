@@ -61,7 +61,7 @@ private fun PlaybackDeckContent(context: Context) {
     val wide = size.width >= 300.dp && size.height >= 150.dp + 48.dp * textScale
     val stacked = !wide && size.height >= 220.dp + 64.dp * textScale
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = padding) {
             when {
                 wide -> {

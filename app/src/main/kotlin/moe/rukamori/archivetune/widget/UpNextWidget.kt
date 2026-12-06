@@ -57,7 +57,7 @@ private fun UpNextContent(context: Context) {
     val textScale = context.widgetTextScale()
     val showProgress = size.height >= 200.dp + 40.dp * textScale
 
-    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Ambient, context) { palette ->
+    WidgetTheme(state.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(state, palette, context, contentPadding = 14.dp) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

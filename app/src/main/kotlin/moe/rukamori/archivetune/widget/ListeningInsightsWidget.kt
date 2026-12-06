@@ -63,7 +63,7 @@ private fun ListeningInsightsContent(context: Context) {
     val textScale = context.widgetTextScale()
     val wide = size.width >= 280.dp + 40.dp * textScale
 
-    WidgetTheme(playback.dominantColor, WidgetSurfaceStyle.Tonal, context) { palette ->
+    WidgetTheme(playback.dominantColor, WidgetSurfaceStyle.Glass, context) { palette ->
         WidgetSurface(playback, palette, context, contentPadding = 14.dp) {
             Column(modifier = GlanceModifier.fillMaxSize()) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

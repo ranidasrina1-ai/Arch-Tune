@@ -8,6 +8,8 @@
 package moe.rukamori.archivetune.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import moe.rukamori.archivetune.R
+import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.video.SongVideoController
 import moe.rukamori.archivetune.video.SongVideoState
 import java.util.Locale
@@ -62,6 +66,15 @@ fun InlineVideoContent(
     var qualityMenuExpanded by remember { mutableStateOf(false) }
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
+    var controlsVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(state.isPlaying, controlsVisible) {
+        if (state.isPlaying && controlsVisible) {
+            delay(2000)
+            controlsVisible = false
+        }
+    }
+    val showControls = !state.isPlaying || controlsVisible
 
     val duration = state.duration.coerceAtLeast(0L)
     val displayedPosition =
@@ -75,6 +88,12 @@ fun InlineVideoContent(
         modifier =
             modifier
                 .background(Color.Black)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    if (state.isPlaying) controlsVisible = !controlsVisible
+                }
                 .padding(top = 64.dp, bottom = 92.dp),
     ) {
         AndroidView(
@@ -89,6 +108,18 @@ fun InlineVideoContent(
             },
             update = { view -> view.player = controller.player },
             modifier = Modifier.fillMaxSize(),
+        )
+
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        if (state.isPlaying) controlsVisible = !controlsVisible
+                    },
         )
 
         if (state.isLoading) {
@@ -119,7 +150,7 @@ fun InlineVideoContent(
             }
         }
 
-        if (state.error == null) {
+        if (state.error == null && showControls) {
             Row(
                 modifier =
                     Modifier
@@ -159,7 +190,10 @@ fun InlineVideoContent(
             }
 
             IconButton(
-                onClick = controller::togglePlay,
+                onClick = {
+                    controller.togglePlay()
+                    controlsVisible = false
+                },
                 modifier =
                     Modifier
                         .align(Alignment.Center)

@@ -88,6 +88,7 @@ import moe.rukamori.archivetune.ui.screens.settings.PlayerSettings
 import moe.rukamori.archivetune.ui.screens.settings.PrivacySettings
 import moe.rukamori.archivetune.ui.screens.settings.SettingsScreen
 import moe.rukamori.archivetune.ui.screens.settings.StorageSettings
+import moe.rukamori.archivetune.ui.screens.settings.WidgetStudioScreen
 import moe.rukamori.archivetune.ui.screens.settings.ThemeCreatorScreen
 import moe.rukamori.archivetune.ui.screens.settings.UpdateScreen
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
@@ -452,6 +453,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/appearance/theme_creator") {
         ThemeCreatorScreen(navController)
+    }
+    composable("settings/widgets") {
+        WidgetStudioScreen(navController)
     }
     composable("settings/content") {
         ContentSettings(navController)

@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.widget
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -20,6 +21,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.LruCache
 import androidx.compose.material3.MaterialShapes
@@ -81,6 +84,7 @@ internal data class WidgetPlaybackState(
 internal enum class WidgetSurfaceStyle {
     Ambient,
     Tonal,
+    Glass,
 }
 
 internal enum class WidgetArtShape {
@@ -114,6 +118,7 @@ internal data class WidgetPalette(
     val motionAccent: WidgetDayNightColor,
     val motionContainer: WidgetDayNightColor,
     val backdropTint: Int,
+    val glass: WidgetGlassConfig = WidgetGlassConfig(),
 )
 
 internal fun Preferences.toWidgetPlaybackState(context: Context): WidgetPlaybackState {
@@ -154,7 +159,8 @@ internal fun WidgetTheme(
             ArchiveTuneWidgetColors.providers
         },
     ) {
-        content(rememberWidgetPalette(dominantColor, style, context))
+        val glass = rememberWidgetGlassConfig(context)
+        content(rememberWidgetPalette(dominantColor, style, context, glass))
     }
 }
 
@@ -163,12 +169,14 @@ private fun rememberWidgetPalette(
     dominantColor: Int?,
     style: WidgetSurfaceStyle,
     context: Context,
+    glass: WidgetGlassConfig,
 ): WidgetPalette {
     val colors = GlanceTheme.colors
-    return remember(dominantColor, style, colors, context) {
+    return remember(dominantColor, style, colors, context, glass) {
         when (style) {
             WidgetSurfaceStyle.Ambient -> ambientPalette(dominantColor)
             WidgetSurfaceStyle.Tonal -> tonalPalette(dominantColor, colors, context)
+            WidgetSurfaceStyle.Glass -> glassPalette(dominantColor, glass)
         }
     }
 }
@@ -192,6 +200,32 @@ private fun ambientPalette(dominantColor: Int?): WidgetPalette {
         motionAccent = WidgetDayNightColor(white.toArgb(), white.toArgb()),
         motionContainer = WidgetDayNightColor(container.toArgb(), container.toArgb()),
         backdropTint = base.toArgb(),
+    )
+}
+
+private fun glassPalette(
+    dominantColor: Int?,
+    glass: WidgetGlassConfig,
+): WidgetPalette {
+    val base = (dominantColor?.let { Color(it).copy(alpha = 1f) } ?: AmbientFallback).toAmbientBase()
+    val white = Color.White
+    val highlight = base.blendWith(white, 0.16f)
+    return WidgetPalette(
+        style = WidgetSurfaceStyle.Glass,
+        surface = ColorProvider(Color.Black.copy(alpha = 0.22f)),
+        onSurface = ColorProvider(white),
+        onSurfaceVariant = ColorProvider(white.copy(alpha = 0.74f)),
+        accent = ColorProvider(white.copy(alpha = 0.94f)),
+        onAccent = ColorProvider(base),
+        container = ColorProvider(white.copy(alpha = 0.14f)),
+        onContainer = ColorProvider(white),
+        track = ColorProvider(white.copy(alpha = 0.24f)),
+        divider = ColorProvider(white.copy(alpha = 0.14f)),
+        artworkFallback = ColorProvider(highlight),
+        motionAccent = WidgetDayNightColor(white.toArgb(), white.toArgb()),
+        motionContainer = WidgetDayNightColor(highlight.toArgb(), highlight.toArgb()),
+        backdropTint = base.toArgb(),
+        glass = glass,
     )
 }
 
@@ -282,9 +316,10 @@ internal fun WidgetSurface(
     palette: WidgetPalette,
     context: Context,
     contentPadding: Dp = 14.dp,
-    backdrop: Boolean = palette.style == WidgetSurfaceStyle.Ambient,
+    backdrop: Boolean = palette.style == WidgetSurfaceStyle.Ambient || palette.style == WidgetSurfaceStyle.Glass,
     content: @Composable () -> Unit,
 ) {
+    val isGlass = palette.style == WidgetSurfaceStyle.Glass
     Box(
         modifier =
             GlanceModifier
@@ -294,8 +329,24 @@ internal fun WidgetSurface(
                 .background(palette.surface)
                 .clickable(openArchiveTuneAction(context)),
     ) {
-        if (backdrop && state.artPath != null) {
-            WidgetBackdrop(state.artPath, palette)
+        if (backdrop) {
+            WidgetBackdrop(state, palette, context)
+        }
+        if (isGlass && palette.glass.highlight) {
+            Image(
+                provider = ImageProvider(R.drawable.widget_glass_highlight),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+        }
+        if (isGlass) {
+            Image(
+                provider = ImageProvider(R.drawable.widget_glass_edge),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
         }
         Box(modifier = GlanceModifier.fillMaxSize().padding(contentPadding)) {
             content()
@@ -305,11 +356,16 @@ internal fun WidgetSurface(
 
 @Composable
 private fun WidgetBackdrop(
-    artPath: String,
+    state: WidgetPlaybackState,
     palette: WidgetPalette,
+    context: Context,
 ) {
-    val bitmap = rememberWidgetBitmap("backdrop:$artPath:${palette.backdropTint}") {
-        WidgetArtworkCache.backdrop(artPath, palette.backdropTint)
+    val wallpaperId =
+        if (palette.glass.source == WidgetGlassSource.AlbumArt) 0 else WidgetArtworkCache.wallpaperId(context)
+    val cacheKey =
+        "backdrop:${state.artPath}:$wallpaperId:${palette.glass.source}:${palette.glass.blurPx}:${palette.glass.tintAlpha}"
+    val bitmap = rememberWidgetBitmap(cacheKey) {
+        WidgetArtworkCache.backdrop(context, state.artPath, palette.backdropTint, palette.glass)
     }
     if (bitmap != null) {
         Image(
@@ -486,9 +542,8 @@ private const val AmbientMaxLuminance = 0.09f
 private const val AmbientMinLuminance = 0.025f
 
 private object WidgetArtworkCache {
-    private const val CacheSizeBytes = 6 * 1024 * 1024
-    private const val BackdropSizePx = 128
-    private const val BackdropBlurPx = 10
+    private const val CacheSizeBytes = 12 * 1024 * 1024
+    private const val BackdropSizePx = 160
 
     private val cache =
         object : LruCache<String, Bitmap>(CacheSizeBytes) {
@@ -528,28 +583,54 @@ private object WidgetArtworkCache {
         return result
     }
 
+    fun wallpaperId(context: Context): Int =
+        runCatching {
+            WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        }.getOrDefault(0)
+
     fun backdrop(
-        path: String,
+        context: Context,
+        artPath: String?,
         tint: Int,
+        glass: WidgetGlassConfig,
     ): Bitmap? {
-        val file = File(path)
-        if (!file.isFile || file.length() == 0L) return null
-        val cacheKey = "backdrop:${file.absolutePath}:${file.lastModified()}:$tint"
+        val file = artPath?.let(::File)?.takeIf { it.isFile && it.length() > 0L }
+        val wallpaperId = if (glass.source == WidgetGlassSource.AlbumArt) 0 else wallpaperId(context)
+        val cacheKey =
+            "backdrop:${file?.absolutePath}:${file?.lastModified()}:$wallpaperId:$tint:" +
+                "${glass.source}:${glass.blurPx}:${glass.tintAlpha}"
         cache.get(cacheKey)?.let { return it }
 
-        val source = decodeSquare(file, BackdropSizePx) ?: return null
-        val tiny = Bitmap.createScaledBitmap(source, BackdropBlurPx, BackdropBlurPx, true)
-        if (tiny !== source) source.recycle()
-        val mid = Bitmap.createScaledBitmap(tiny, BackdropSizePx / 4, BackdropSizePx / 4, true)
-        tiny.recycle()
-        val soft = Bitmap.createScaledBitmap(mid, BackdropSizePx, BackdropSizePx, true)
-        mid.recycle()
+        val art = if (glass.source != WidgetGlassSource.Wallpaper && file != null) {
+            decodeSquare(file, BackdropSizePx)
+        } else {
+            null
+        }
+        val wallpaper = if (glass.source != WidgetGlassSource.AlbumArt) {
+            decodeWallpaper(context, BackdropSizePx)
+        } else {
+            null
+        }
+        val source =
+            when (glass.source) {
+                WidgetGlassSource.AlbumArt -> art
+                WidgetGlassSource.Wallpaper -> wallpaper ?: art
+                WidgetGlassSource.Blend -> blend(art, wallpaper) ?: art ?: wallpaper
+            } ?: fallbackSource(tint)
 
-        val result = soft.copy(Bitmap.Config.ARGB_8888, true)
-        soft.recycle()
+        val soft = blur(source, glass.blurPx)
+        if (source !== soft) source.recycle()
+        if (source !== art) art?.recycle()
+        if (source !== wallpaper) wallpaper?.recycle()
+
+        val result = Bitmap.createBitmap(BackdropSizePx, BackdropSizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
+        val artPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { alpha = 220 }
+        canvas.drawBitmap(soft, 0f, 0f, artPaint)
+        soft.recycle()
+
         val tintColor = Color(tint)
-        canvas.drawColor(tintColor.copy(alpha = 0.58f).toArgb())
+        canvas.drawColor(tintColor.copy(alpha = glass.tintAlpha).toArgb())
         val size = BackdropSizePx.toFloat()
         val gradient = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
@@ -562,6 +643,86 @@ private object WidgetArtworkCache {
         canvas.drawRect(0f, 0f, size, size, gradient)
         cache.put(cacheKey, result)
         return result
+    }
+
+    private fun fallbackSource(tint: Int): Bitmap {
+        val result = Bitmap.createBitmap(BackdropSizePx, BackdropSizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val size = BackdropSizePx.toFloat()
+        val tintColor = Color(tint)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, size, size,
+                tintColor.blendWith(Color.White, 0.18f).toArgb(),
+                tintColor.blendWith(Color.Black, 0.72f).toArgb(),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, size, size, paint)
+        return result
+    }
+
+    private fun blur(
+        source: Bitmap,
+        blurPx: Int,
+    ): Bitmap {
+        val tinySide =
+            (BackdropSizePx / (blurPx.coerceIn(2, 28) / 2 + 1)).coerceIn(4, 48)
+        val tiny = Bitmap.createScaledBitmap(source, tinySide, tinySide, true)
+        val soft = Bitmap.createScaledBitmap(tiny, BackdropSizePx, BackdropSizePx, true)
+        if (tiny !== source) tiny.recycle()
+        return soft
+    }
+
+    private fun blend(
+        art: Bitmap?,
+        wallpaper: Bitmap?,
+    ): Bitmap? {
+        if (art == null || wallpaper == null) return null
+        val result = Bitmap.createBitmap(BackdropSizePx, BackdropSizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        canvas.drawBitmap(art, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { alpha = 160 })
+        canvas.drawBitmap(wallpaper, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { alpha = 160 })
+        return result
+    }
+
+    private fun decodeWallpaper(
+        context: Context,
+        targetPx: Int,
+    ): Bitmap? {
+        val drawable = runCatching { WallpaperManager.getInstance(context).drawable }.getOrNull() ?: return null
+        val bitmap =
+            when (drawable) {
+                is BitmapDrawable -> drawable.bitmap
+                else -> {
+                    val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 512
+                    val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 512
+                    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { target ->
+                        val canvas = Canvas(target)
+                        drawable.setBounds(0, 0, target.width, target.height)
+                        drawable.draw(canvas)
+                    }
+                }
+            }
+        return cropAndScale(bitmap, targetPx)
+    }
+
+    private fun cropAndScale(
+        bitmap: Bitmap,
+        targetPx: Int,
+    ): Bitmap {
+        val side = minOf(bitmap.width, bitmap.height)
+        val cropped =
+            Bitmap.createBitmap(
+                bitmap,
+                (bitmap.width - side) / 2,
+                (bitmap.height - side) / 2,
+                side,
+                side,
+            )
+        val scaled = Bitmap.createScaledBitmap(cropped, targetPx, targetPx, true)
+        if (cropped !== scaled) cropped.recycle()
+        return scaled
     }
 
     private fun decodeSquare(
